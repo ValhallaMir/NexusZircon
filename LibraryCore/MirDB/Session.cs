@@ -257,7 +257,8 @@ namespace MirDB
 
             File.Move(SystemPath + TempExtension, SystemPath);
 
-            string clientDataPath = @"C:\Users\SBerr\Desktop\Nexus Zircon\Debug\Client\Data\System.db";
+            //Change for Live
+            string clientDataPath = @"C:\Users\SBerr\Desktop\Nexus (Zircon)\Debug\Client\Data\System.db";
             File.Copy(SystemPath, clientDataPath, true);
         }
         private void SaveUsers()
