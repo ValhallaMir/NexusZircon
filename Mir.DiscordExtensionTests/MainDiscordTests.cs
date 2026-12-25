@@ -41,12 +41,9 @@ public class MainDiscordTests
         //Initialize a Mock of playing in a group see Mock Activity for options.
         MockActivity.SetMockGroupActivity(discord);
         //Send to update Queue
+        HasHit = false;
         discord.UpdateActivity();
         var expireTime = DateTime.UtcNow + TimeSpan.FromSeconds(10);
-        //Start a loop in order to receive the callbacks
-        discord.StartLoop();
-        Assert.AreEqual(true, HasHit);
-        HasHit = false;
         //Create a loop to process the call-backs until there is a response (or it reaches the expire time)
         while (!HasHit && DateTime.UtcNow < expireTime)
         {

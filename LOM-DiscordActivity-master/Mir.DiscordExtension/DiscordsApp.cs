@@ -1,10 +1,10 @@
+using DiscordRPC;
 using Mir.DiscordExtension.Properties;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
-using System.Threading;
+using System.Globalization;
 
 namespace Mir.DiscordExtension
 {
@@ -38,8 +38,7 @@ namespace Mir.DiscordExtension
         private string _largeImageText = string.Empty;
         private string _smallImageKey = string.Empty;
         private string _smallImageText = string.Empty;
-        private DateTime _startTime = DateTime.UtcNow;
-        private Timer _callbackTimer;
+        private DiscordRpcClient _rpcClient;
 
         public event EventHandler Started;
         public event EventHandler Stopped;
@@ -62,30 +61,38 @@ namespace Mir.DiscordExtension
             }
             else
             {
-                _settings = JsonConvert.DeserializeObject<DiscordSettings>(File.ReadAllText(SettingsFile));
+                _settings = JsonConvert.DeserializeObject<DiscordSettings>(File.ReadAllText(SettingsFile)) ?? new DiscordSettings();
             }
         }
 
         public void StartApp()
         {
+            if (Running)
+                return;
+
             try
             {
-                if (Running)
-                    return;
+                var client = new DiscordRpcClient(_clientId.ToString(CultureInfo.InvariantCulture));
+                _rpcClient = client;
+                client.OnPresenceUpdate += (_, message) => ActivityCallBack?.Invoke(SDK.Result.Ok, EventArgs.Empty);
+                client.OnError += (_, error) => HasException?.Invoke(
+                    new InvalidOperationException($"Discord Rich Presence: {error.Message}"), EventArgs.Empty);
 
-                if (!DiscordSocialBridge.DiscordBridge_Initialize((ulong)_clientId))
+                if (!client.Initialize())
                 {
+                    _rpcClient = null;
+                    client.Dispose();
                     StartFailure?.Invoke((byte)0, EventArgs.Empty);
                     return;
                 }
 
                 Running = true;
-                _startTime = DateTime.UtcNow;
-                _callbackTimer = new Timer(_ => RunCallbacks(), null, 0, 1000);
                 Started?.Invoke(this, EventArgs.Empty);
+                UpdateActivity();
             }
             catch (Exception e)
             {
+                StopApp();
                 HasException?.Invoke(e, EventArgs.Empty);
                 StartFailure?.Invoke((byte)1, EventArgs.Empty);
             }
@@ -93,11 +100,13 @@ namespace Mir.DiscordExtension
 
         public void StopApp()
         {
+            var client = _rpcClient;
+            _rpcClient = null;
+            Running = false;
+
             try
             {
-                _callbackTimer?.Dispose();
-                _callbackTimer = null;
-                DiscordSocialBridge.DiscordBridge_Shutdown();
+                client?.Dispose();
             }
             catch (Exception e)
             {
@@ -105,28 +114,7 @@ namespace Mir.DiscordExtension
             }
             finally
             {
-                Running = false;
                 Stopped?.Invoke(this, EventArgs.Empty);
-            }
-        }
-
-        public void StartLoop()
-        {
-            RunCallbacks();
-        }
-
-        private void RunCallbacks()
-        {
-            if (!Running)
-                return;
-
-            try
-            {
-                DiscordSocialBridge.DiscordBridge_RunCallbacks();
-            }
-            catch (Exception e)
-            {
-                HasException?.Invoke(e, EventArgs.Empty);
             }
         }
 
@@ -189,26 +177,34 @@ namespace Mir.DiscordExtension
                 if (!Running)
                     return;
 
-                var details = BuildDetails();
-                var state = BuildState();
-                var result = DiscordSocialBridge.DiscordBridge_UpdatePresence(
-                    details,
-                    state,
-                    _largeImageKey,
-                    _largeImageText,
-                    _smallImageKey,
-                    _smallImageText,
-                    _settings.ButtonLabel,
-                    _settings.ButtonUrl,
-                    _settings.SecondButtonLabel,
-                    _settings.SecondButtonUrl);
+                var buttons = new List<Button>(2);
+                AddButton(buttons, _settings.ButtonLabel, _settings.ButtonUrl);
+                AddButton(buttons, _settings.SecondButtonLabel, _settings.SecondButtonUrl);
 
-                ActivityCallBack?.Invoke(result, EventArgs.Empty);
+                _rpcClient?.SetPresence(new RichPresence
+                {
+                    Details = BuildDetails(),
+                    State = BuildState(),
+                    Assets = new Assets
+                    {
+                        LargeImageKey = _largeImageKey,
+                        LargeImageText = _largeImageText,
+                        SmallImageKey = _smallImageKey,
+                        SmallImageText = _smallImageText
+                    },
+                    Buttons = buttons.ToArray()
+                });
             }
             catch (Exception e)
             {
                 HasException?.Invoke(e, EventArgs.Empty);
             }
+        }
+
+        private static void AddButton(List<Button> buttons, string label, string url)
+        {
+            if (!string.IsNullOrWhiteSpace(label) && !string.IsNullOrWhiteSpace(url))
+                buttons.Add(new Button { Label = label, Url = url });
         }
 
         private string BuildState()

@@ -29,21 +29,27 @@ namespace Client
             discord.HasException += DiscordOnHasException;
             discord.Stopped += DiscordOnStopped;
             discord.StartApp();
-            discord.StartLoop();
 
-            ConfigReader.Load(Assembly.GetAssembly(typeof(Config)));
-
-            if (Config.SentryEnabled && !string.IsNullOrEmpty(Config.SentryDSN))
+            try
             {
-                using (SentrySdk.Init(Config.SentryDSN))
+                ConfigReader.Load(Assembly.GetAssembly(typeof(Config)));
+
+                if (Config.SentryEnabled && !string.IsNullOrEmpty(Config.SentryDSN))
+                {
+                    using (SentrySdk.Init(Config.SentryDSN))
+                        Init(args);
+                }
+                else
+                {
                     Init(args);
-            }
-            else
-            {
-                Init(args);
-            }
+                }
 
-            ConfigReader.Save(typeof(Config).Assembly);
+                ConfigReader.Save(typeof(Config).Assembly);
+            }
+            finally
+            {
+                discord.StopApp();
+            }
         }
 
         static void Init(string[] args)

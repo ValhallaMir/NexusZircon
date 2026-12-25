@@ -31,7 +31,8 @@
     <PackageReference Include="Microsoft.DotNet.UpgradeAssistant.Extensions.Default.Analyzers" Version="0.4.421302">
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
-    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <PackageReference Include="DiscordRichPresence" Version="1.6.1.70" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Update="Properties\Resources.resx">
@@ -40,10 +41,6 @@
       <SubType>Designer</SubType>
     </EmbeddedResource>
   </ItemGroup>
-  <Target Name="CopyDiscordSocialBridge" AfterTargets="Build">
-    <Copy SourceFiles="..\..\Client\DiscordSocialBridge.dll" DestinationFolder="..\..\Client\netstandard2.1" SkipUnchangedFiles="true" />
-    <Copy SourceFiles="..\..\Client\discord_partner_sdk.dll" DestinationFolder="..\..\Client\netstandard2.1" SkipUnchangedFiles="true" />
-  </Target>
   <ItemGroup>
     <Folder Include="Resources\" />
   </ItemGroup>

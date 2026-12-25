@@ -29,25 +29,31 @@ namespace Launcher
             discord.HasException += DiscordOnHasException;
             discord.Stopped += DiscordOnStopped;
             discord.StartApp();
-            discord.StartLoop();
 
-            ConfigReader.Load(Assembly.GetAssembly(typeof(Config)));
+            try
+            {
+                ConfigReader.Load(Assembly.GetAssembly(typeof(Config)));
 
-            Application.EnableVisualStyles();
-            Application.SetHighDpiMode(HighDpiMode.SystemAware);
-            Application.SetCompatibleTextRenderingDefault(false);
+                Application.EnableVisualStyles();
+                Application.SetHighDpiMode(HighDpiMode.SystemAware);
+                Application.SetCompatibleTextRenderingDefault(false);
 
-            BonusSkins.Register();
-            SkinManager.EnableFormSkins();
-            UserLookAndFeel.Default.SetSkinStyle("DevExpress Style");
+                BonusSkins.Register();
+                SkinManager.EnableFormSkins();
+                UserLookAndFeel.Default.SetSkinStyle("DevExpress Style");
 
-            discord.UpdateStage(StatusType.GameState, GameState.Patching);
-            discord.UpdateStage(StatusType.PlayerName, "In the Launcher. ");
-            discord.UpdateActivity();
+                discord.UpdateStage(StatusType.GameState, GameState.Patching);
+                discord.UpdateStage(StatusType.PlayerName, "In the Launcher. ");
+                discord.UpdateActivity();
 
-            Application.Run(PForm = new LMain());
+                Application.Run(PForm = new LMain());
 
-            ConfigReader.Save(typeof(Config).Assembly);
+                ConfigReader.Save(typeof(Config).Assembly);
+            }
+            finally
+            {
+                discord.StopApp();
+            }
         }
 
         private static void DiscordOnActivityCallBack(object sender, EventArgs e)
